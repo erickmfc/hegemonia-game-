@@ -22,9 +22,9 @@ if (vida < vida_max) {
 
 // Indicador de seleção
 if (selecionado) {
-    // Círculo de visão de tiro (transparente cinza)
+    // Círculo de visão de tiro (mais transparente para ver melhor)
     draw_set_color(c_gray);
-    draw_set_alpha(0.3);
+    draw_set_alpha(0.15);
     draw_circle(x, y, alcance_tiro, false);
     draw_set_alpha(1);
     
@@ -40,20 +40,22 @@ if (selecionado) {
     // Linha direita
     draw_line(bbox_right + 5, bbox_top - 5, bbox_right + 5, bbox_bottom + 5);
 
-    // Desenhar rota da patrulha
+    // Desenhar rota da patrulha alinhada exatamente ao mouse (coordenadas do mundo)
     if (ds_list_size(patrulha) > 0) {
         draw_set_color(c_yellow);
-        for (var i = 0; i < ds_list_size(patrulha); i++) {
-            var pt = patrulha[| i];
-            if (i < ds_list_size(patrulha)-1) {
-                var pt2 = patrulha[| i+1];
-                draw_line(pt[0], pt[1], pt2[0], pt2[1]);
-            }
-            // fecha o loop
-            if (i == ds_list_size(patrulha)-1) {
-                var pt2 = patrulha[| 0];
-                draw_line(pt[0], pt[1], pt2[0], pt2[1]);
-            }
+        // Converter posição atual do mouse para coordenadas do mundo com base na view
+        var mxw = camera_get_view_x(view_camera[0]) + mouse_x;
+        var myw = camera_get_view_y(view_camera[0]) + mouse_y;
+        // desenha segmentos entre pontos já definidos
+        for (var i = 0; i < ds_list_size(patrulha)-1; i++) {
+            var p1 = patrulha[| i];
+            var p2 = patrulha[| i+1];
+            draw_line(p1[0], p1[1], p2[0], p2[1]);
+        }
+        // se estamos no modo patrulha, estende a última aresta até a posição do mouse em mundo
+        if (modo_patrulha) {
+            var plast = patrulha[| ds_list_size(patrulha)-1];
+            draw_line(plast[0], plast[1], mxw, myw);
         }
     }
 }

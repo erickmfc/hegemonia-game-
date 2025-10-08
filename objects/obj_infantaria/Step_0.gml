@@ -60,12 +60,12 @@ if (selecionado) {
     
     // ADICIONAR PONTO DE PATRULHA (botão direito no modo patrulha)
     if (modo_patrulha && mouse_check_button_pressed(mb_right)) {
-        // Usar coordenadas do mundo (considerando zoom e câmera)
-        var world_x = camera_get_view_x(view_camera[0]) + mouse_x / camera_get_view_width(view_camera[0]) * camera_get_view_width(view_camera[0]);
-        var world_y = camera_get_view_y(view_camera[0]) + mouse_y / camera_get_view_height(view_camera[0]) * camera_get_view_height(view_camera[0]);
+        // Converter mouse -> mundo com base na view atual (método robusto do GM)
+        var world_x = camera_get_view_x(view_camera[0]) + mouse_x;
+        var world_y = camera_get_view_y(view_camera[0]) + mouse_y;
         var pos = [world_x, world_y];
         ds_list_add(patrulha, pos);
-        show_debug_message("Ponto de patrulha adicionado: " + string(world_x) + ", " + string(world_y));
+        show_debug_message("[PATRULHA] Ponto adicionado (mundo): " + string(world_x) + ", " + string(world_y));
     }
     
     // ANDAR (botão direito - só se não estiver no modo patrulha)
@@ -73,10 +73,51 @@ if (selecionado) {
         // Usar coordenadas do mundo (considerando zoom e câmera)
         var world_x = camera_get_view_x(view_camera[0]) + mouse_x / camera_get_view_width(view_camera[0]) * camera_get_view_width(view_camera[0]);
         var world_y = camera_get_view_y(view_camera[0]) + mouse_y / camera_get_view_height(view_camera[0]) * camera_get_view_height(view_camera[0]);
-        destino_x = world_x;
-        destino_y = world_y;
-        estado = "movendo";
-        alvo = noone; // para de atacar
+        
+        // Verificar se há múltiplas unidades selecionadas
+        var unidades_selecionadas = 0;
+        var primeira_unidade = noone;
+        with (obj_infantaria) {
+            if (selecionado) {
+                unidades_selecionadas++;
+                if (primeira_unidade == noone) {
+                    primeira_unidade = id;
+                }
+            }
+        }
+        
+        if (unidades_selecionadas > 1) {
+            // MÚLTIPLAS UNIDADES - MOVIMENTO EM FORMAÇÃO
+            var indice_formacao = 0;
+            with (obj_infantaria) {
+                if (selecionado) {
+                    // Calcular posição na formação (grid 3x3)
+                    var coluna = indice_formacao mod 3;
+                    var linha = indice_formacao div 3;
+                    
+                    // Offset da formação (espaçamento de 40 pixels)
+                    var offset_x = (coluna - 1) * 40;
+                    var offset_y = (linha - 1) * 40;
+                    
+                    // Posição final na formação
+                    destino_x = world_x + offset_x;
+                    destino_y = world_y + offset_y;
+                    estado = "movendo";
+                    alvo = noone;
+                    image_angle = point_direction(x, y, destino_x, destino_y);
+                    
+                    indice_formacao++;
+                }
+            }
+            show_debug_message("Movimento em formação com " + string(unidades_selecionadas) + " unidades");
+        } else {
+            // UMA UNIDADE - MOVIMENTO NORMAL
+            destino_x = world_x;
+            destino_y = world_y;
+            estado = "movendo";
+            alvo = noone; // para de atacar
+            image_angle = point_direction(x, y, destino_x, destino_y);
+        }
     }
     
     // SEGUIR (E)
@@ -141,6 +182,7 @@ switch (estado) {
             if (dist_norm > 0) {
                 x += (dir_x / dist_norm) * velocidade;
                 y += (dir_y / dist_norm) * velocidade;
+                image_angle = point_direction(0, 0, dir_x, dir_y);
             }
         } else {
             // Para exatamente no destino
@@ -152,25 +194,24 @@ switch (estado) {
     
     case "patrulhando":
         if (ds_list_size(patrulha) > 0) {
+            // Se estamos iniciando patrulha, garante começar do ponto mais próximo ao soldado
+            if (patrulha_indice >= ds_list_size(patrulha)) patrulha_indice = 0;
             var pt = patrulha[| patrulha_indice];
             var px = pt[0];
             var py = pt[1];
-            
             var dist = point_distance(x, y, px, py);
             if (dist > velocidade) {
-                // Move na direção do ponto
                 var dir_x = px - x;
                 var dir_y = py - y;
                 var dist_norm = point_distance(0, 0, dir_x, dir_y);
                 if (dist_norm > 0) {
                     x += (dir_x / dist_norm) * velocidade;
                     y += (dir_y / dist_norm) * velocidade;
+                    image_angle = point_direction(0, 0, dir_x, dir_y);
                 }
             } else {
-                // Para exatamente no ponto
                 x = px;
                 y = py;
-                // próximo ponto
                 patrulha_indice = (patrulha_indice + 1) mod ds_list_size(patrulha);
             }
         }
@@ -204,6 +245,7 @@ switch (estado) {
                     b.alvo = alvo;
                     atq_cooldown = atq_rate;
                 }
+                image_angle = point_direction(x, y, alvo.x, alvo.y);
                 
                 // Se o inimigo está parado, o soldado também para
                 if (!inimigo_movendo) {
@@ -219,6 +261,7 @@ switch (estado) {
                             var target_x = x + (dir_x / dist_norm) * (dist - dist_ideal);
                             var target_y = y + (dir_y / dist_norm) * (dist - dist_ideal);
                             mp_potential_step(target_x, target_y, velocidade, false);
+                            image_angle = point_direction(0, 0, dir_x, dir_y);
                         }
                     }
                 }
@@ -232,6 +275,7 @@ switch (estado) {
                     var target_x = x + (dir_x / dist_norm) * (dist - dist_ideal);
                     var target_y = y + (dir_y / dist_norm) * (dist - dist_ideal);
                     mp_potential_step(target_x, target_y, velocidade, false);
+                    image_angle = point_direction(0, 0, dir_x, dir_y);
                 }
             } else {
                 // Inimigo muito longe, volta para patrulha
@@ -250,10 +294,11 @@ switch (estado) {
             var dist = point_distance(x, y, seguir_alvo.x, seguir_alvo.y);
             if (dist > 40) {
                 mp_potential_step(seguir_alvo.x, seguir_alvo.y, velocidade, false);
+                image_angle = point_direction(x, y, seguir_alvo.x, seguir_alvo.y);
             }
-    } else {
+        } else {
             estado = "parado";
             seguir_alvo = noone;
-    }
+        }
     break;
 }

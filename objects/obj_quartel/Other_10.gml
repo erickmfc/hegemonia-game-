@@ -14,11 +14,16 @@ if (!variable_instance_exists(id, "quantidade_recrutar")) {
     quantidade_recrutar = 1;
 }
 
-// Pega os custos da unidade que queremos treinar (Infantaria)
-// CORRIGIDO: Usar valores diretos em vez de criar instância temporária
-var _custo_d = 100;  // Valor padrão
-var _custo_p = 1;    // Valor padrão
-var _tempo_treino = 300; // Valor padrão
+// Definir tipo alvo (infantaria por padrão)
+var _recrutar_tanque = false;
+if (variable_instance_exists(id, "recrutar_tanque") && recrutar_tanque) {
+    _recrutar_tanque = true;
+}
+
+// Custos e tempo conforme a unidade
+var _custo_d = _recrutar_tanque ? 500 : 100;
+var _custo_p = _recrutar_tanque ? 3 : 1;
+var _tempo_treino = _recrutar_tanque ? 900 : 300;
 
 // Calcular custo total baseado na quantidade
 var _custo_total_d = _custo_d * quantidade_recrutar;
@@ -34,14 +39,15 @@ if (global.dinheiro >= _custo_total_d && global.populacao >= _custo_total_p) {
     // Marca o quartel como ocupado
     esta_treinando = true;
     
-    // Armazenar informações do recrutamento múltiplo
+    // Armazenar informações do recrutamento
     unidades_para_criar = quantidade_recrutar;
     unidades_criadas = 0;
+    ultimo_recrutamento_tanque = _recrutar_tanque;
     
     // Ativa o alarme com o tempo de treino obtido da infantaria
     alarm[0] = _tempo_treino;
     
-    show_debug_message("==== RECRUTAMENTO MÚTIPLO INICIADO ====");
+    show_debug_message("==== RECRUTAMENTO INICIADO ====");
     show_debug_message("Quartel ID: " + string(id));
     show_debug_message("Quantidade a recrutar: " + string(quantidade_recrutar));
     show_debug_message("Custo total deduzido: $" + string(_custo_total_d) + " dinheiro, " + string(_custo_total_p) + " população");
@@ -50,6 +56,7 @@ if (global.dinheiro >= _custo_total_d && global.populacao >= _custo_total_p) {
     
     // Resetar a quantidade para o próximo uso
     quantidade_recrutar = 1;
+    recrutar_tanque = false;
     
 } else {
     // Falha! Recursos insuficientes.

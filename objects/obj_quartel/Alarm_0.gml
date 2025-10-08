@@ -15,7 +15,7 @@ if (!variable_instance_exists(id, "unidades_criadas")) {
 unidades_criadas++;
 
 show_debug_message("==== UNIDADE " + string(unidades_criadas) + "/" + string(unidades_para_criar) + " PRONTA ====");
-show_debug_message("Infantaria pronta para o combate!");
+show_debug_message("Unidade pronta para o combate!");
 show_debug_message("Quartel ID: " + string(id));
 
 // Calcular posição da unidade (espalhar as unidades em formação)
@@ -24,8 +24,13 @@ var _offset_y = floor((unidades_criadas - 1) / 3) * 40; // Novas linhas a cada 3
 var _spawn_x = x + sprite_width + _offset_x;
 var _spawn_y = y + sprite_height + _offset_y;
 
-// Cria a instância do soldado
-var _unidade_criada = instance_create_layer(_spawn_x, _spawn_y, "Instances", obj_infantaria);
+// Criar unidade conforme tipo solicitado
+var _obj_unidade = obj_infantaria;
+if (variable_instance_exists(id, "ultimo_recrutamento_tanque") && ultimo_recrutamento_tanque) {
+    _obj_unidade = obj_tanque;
+}
+
+var _unidade_criada = instance_create_layer(_spawn_x, _spawn_y, "Instances", _obj_unidade);
 
 // Verifica se a unidade foi criada com sucesso
 if (instance_exists(_unidade_criada)) {
@@ -64,6 +69,7 @@ if (unidades_criadas < unidades_para_criar) {
     esta_treinando = false;
     unidades_para_criar = 1; // Reset para próximo uso
     unidades_criadas = 0;    // Reset para próximo uso
+    ultimo_recrutamento_tanque = false;
     
     show_debug_message("=== RECRUTAMENTO MÚTIPLO CONCLUÍDO ===");
     show_debug_message("Todas as " + string(unidades_criadas) + " unidades foram criadas!");

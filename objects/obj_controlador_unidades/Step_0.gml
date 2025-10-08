@@ -2,18 +2,24 @@
 
 // Selecionar unidade com clique esquerdo
 if (mouse_check_button_pressed(mb_left)) {
-    // Desselecionar todas as unidades primeiro
-    with (obj_infantaria) {
-        selecionado = false;
-    }
-    
     // Verificar se clicou em uma unidade (usando coordenadas simples primeiro)
     var unidade_clicada = instance_position(mouse_x, mouse_y, obj_infantaria);
     if (unidade_clicada != noone) {
+        // Se não estiver segurando Ctrl, desselecionar todas primeiro
+        if (!keyboard_check(vk_control)) {
+            with (obj_infantaria) {
+                selecionado = false;
+            }
+        }
         unidade_clicada.selecionado = true;
         show_debug_message("Unidade selecionada!");
     } else {
-        show_debug_message("Nenhuma unidade encontrada em: " + string(mouse_x) + ", " + string(mouse_y));
+        // Se clicou em lugar vazio e não está segurando Ctrl, desselecionar todas
+        if (!keyboard_check(vk_control)) {
+            with (obj_infantaria) {
+                selecionado = false;
+            }
+        }
     }
 }
 

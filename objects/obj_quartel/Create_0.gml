@@ -71,6 +71,16 @@ ds_list_add(unidades_disponiveis, {
     sprite: spr_infantaria // Placeholder
 });
 
+ds_list_add(unidades_disponiveis, {
+    nome: "Tanque",
+    objeto: obj_tanque,
+    custo_dinheiro: 500,
+    custo_populacao: 3,
+    tempo_treino: 900,
+    descricao: "Unidade blindada pesada com canhão",
+    sprite: spr_tanque
+});
+
 // === SISTEMA DE UPGRADES (NOVO) ===
 nivel_quartel = 1;
 nivel_maximo = 3;

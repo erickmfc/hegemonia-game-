@@ -196,6 +196,38 @@ if (_mouse_gui_x >= _btn10_x && _mouse_gui_x <= _btn10_x + _btn10_w &&
     return;
 }
 
+// === BOTÃO RECRUTAR TANQUE ===
+var _card_width = _mw * 0.8;
+var _card_x = _mx + (_mw - _card_width) / 2;
+var _button_height = 35;
+var _tank_btn_w = 170;
+var _tank_btn_h = 32;
+var _tank_btn_x = _card_x + _card_width - _tank_btn_w - 12;
+// Recalcular mesma posição do Draw
+var _tank_btn_y = (_my + 120) + 90 + 25 + 20 + 35 + 25 + _button_height + 30 + 19; // base + offsets
+
+if (_mouse_gui_x >= _tank_btn_x && _mouse_gui_x <= _tank_btn_x + _tank_btn_w &&
+    _mouse_gui_y >= _tank_btn_y && _mouse_gui_y <= _tank_btn_y + _tank_btn_h) {
+    // Custos do tanque
+    var _custo_tk_d = 500;
+    var _custo_tk_p = 3;
+    if (global.dinheiro >= _custo_tk_d && global.populacao >= _custo_tk_p) {
+        if (instance_exists(id_do_quartel)) {
+            if (!id_do_quartel.esta_treinando) {
+                // Definir meta: 1 tanque
+                id_do_quartel.quantidade_recrutar = 1;
+                // Sinalizar que é tanque
+                id_do_quartel.recrutar_tanque = true;
+                with (id_do_quartel) {
+                    event_perform(ev_other, ev_user0);
+                }
+                global.menu_recrutamento_aberto = false;
+                instance_destroy();
+            }
+        }
+    }
+    return;
+}
 // === 4. CLIQUE DENTRO DO CARD MAS FORA DO BOTÃO ===
 if (_mouse_gui_x >= _card_x && _mouse_gui_x <= _card_x + _card_width &&
     _mouse_gui_y >= _card_y && _mouse_gui_y <= _card_y + _card_height) {

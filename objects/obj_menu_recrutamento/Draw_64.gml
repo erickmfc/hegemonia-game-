@@ -71,6 +71,11 @@ var _card_height = _mh * 0.5;  // 50% da altura do painel (maior para acomodar m
 var _card_x = _mx + (_mw - _card_width) / 2;
 var _card_y = _my + 120;
 
+// Aumentar a área do card (borda verde) 15% para os lados e 30% para baixo
+_card_width = _card_width * 1.15;
+_card_height = _card_height * 1.30;
+_card_x = _mx + (_mw - _card_width) / 2; // recentrar
+
 // === SOMBRA DO CARD ===
 draw_set_color(make_color_rgb(0, 0, 0));
 draw_set_alpha(0.2);
@@ -134,7 +139,9 @@ draw_text_transformed(_card_x + _card_width/2, _buttons_y, "SELECIONE A QUANTIDA
 
 // === BOTÕES DE QUANTIDADE (1, 5, 10) ===
 var _button_start_y = _buttons_y + 25;
-var _button_height = 35;
+var _button_height_orig = 35;
+var _button_height = _button_height_orig * 1.05; // aumenta 5%
+_button_start_y -= (_button_height_orig * 0.05); // sobe 5%
 var _button_spacing = 10;
 var _button_width = (_card_width - 40 - 2 * _button_spacing) / 3; // 3 botões com espaçamento
 
@@ -174,11 +181,11 @@ function draw_quantity_button(_x, _y, _w, _h, _quantity, _can_afford, _custo_uni
     draw_set_color(c_white);
     draw_text_transformed(_x + _w/2, _y + 8, string(_quantity), 1.0, 1.0, 0);
     
-    // Texto do botão - custo total
+    // Texto do botão - custo total (subir 10%)
     var _total_cost_d = _custo_unit_d * _quantity;
     var _total_cost_p = _custo_unit_p * _quantity;
     draw_set_color(_can_afford ? c_lime : c_red);
-    draw_text_transformed(_x + _w/2, _y + 22, "$" + string(_total_cost_d), 0.7, 0.7, 0);
+    draw_text_transformed(_x + _w/2, _y + 22 - (_h * 0.10), "$" + string(_total_cost_d), 0.7, 0.7, 0);
 }
 
 // Verificar se pode pagar cada quantidade
@@ -190,6 +197,51 @@ var _can_afford_10 = (global.dinheiro >= _custo_dinheiro * 10 && global.populaca
 draw_quantity_button(_btn1_x, _btn1_y, _btn1_w, _btn1_h, 1, _can_afford_1 && (!instance_exists(id_do_quartel) || !id_do_quartel.esta_treinando), _custo_dinheiro, _custo_populacao);
 draw_quantity_button(_btn5_x, _btn5_y, _btn5_w, _btn5_h, 5, _can_afford_5 && (!instance_exists(id_do_quartel) || !id_do_quartel.esta_treinando), _custo_dinheiro, _custo_populacao);
 draw_quantity_button(_btn10_x, _btn10_y, _btn10_w, _btn10_h, 10, _can_afford_10 && (!instance_exists(id_do_quartel) || !id_do_quartel.esta_treinando), _custo_dinheiro, _custo_populacao);
+
+// === SEÇÃO ADICIONAL: TANQUE DE GUERRA (ABAIXO DOS BOTÕES) ===
+var _tank_y = _button_start_y + _button_height + 30;
+var _tank_h = 70;
+
+// Fundo do card menor
+draw_set_color(make_color_rgb(35, 50, 75));
+draw_set_alpha(0.9);
+draw_roundrect_ext(_card_x, _tank_y, _card_x + _card_width, _tank_y + _tank_h, 8, 8, false);
+draw_set_alpha(1);
+
+// Borda
+draw_set_color(make_color_rgb(90, 130, 190));
+draw_roundrect_ext(_card_x, _tank_y, _card_x + _card_width, _tank_y + _tank_h, 8, 8, true);
+
+// Ícone (se existir)
+if (sprite_exists(spr_tanque)) {
+    // mover 50% para a direita
+    draw_sprite_ext(spr_tanque, 0, _card_x + 28 + (_card_width * 0.5), _tank_y + 35, 1.2, 1.2, 0, c_white, 1);
+}
+
+// Título e custos
+draw_set_halign(fa_left);
+draw_set_color(c_white);
+draw_text_transformed(_card_x + 55, _tank_y + 12, "TANQUE", 0.95, 0.95, 0);
+draw_set_color(make_color_rgb(255, 215, 0));
+draw_text_transformed(_card_x + 55, _tank_y + 32, "Custo Unitário: $500 | Pop: 3", 0.8, 0.8, 0);
+draw_set_color(make_color_rgb(180, 180, 180));
+draw_text_transformed(_card_x + 55, _tank_y + 50 + (_tank_h * 0.05), "Tempo: 15s por unidade", 0.7, 0.7, 0);
+
+// Botão RECRUTAR TANQUE (um único)
+var _btn_tk_w0 = 170;
+var _btn_tk_h = 32;
+var _btn_tk_w = _btn_tk_w0 * 1.35; // aumenta 35%
+var _btn_tk_x = _card_x + _card_width - _btn_tk_w0 - 12 - ((_btn_tk_w - _btn_tk_w0) / 2);
+var _btn_tk_y = _tank_y + 19;
+
+var _can_afford_tk = (global.dinheiro >= 500 && global.populacao >= 3) && (!instance_exists(id_do_quartel) || !id_do_quartel.esta_treinando);
+draw_set_color(_can_afford_tk ? make_color_rgb(70, 130, 200) : make_color_rgb(100, 100, 100));
+draw_roundrect_ext(_btn_tk_x, _btn_tk_y, _btn_tk_x + _btn_tk_w, _btn_tk_y + _btn_tk_h, 6, 6, false);
+draw_set_color(c_white);
+draw_roundrect_ext(_btn_tk_x, _btn_tk_y, _btn_tk_x + _btn_tk_w, _btn_tk_y + _btn_tk_h, 6, 6, true);
+draw_set_halign(fa_center);
+draw_set_color(c_white);
+draw_text_transformed(_btn_tk_x + _btn_tk_w/2, _btn_tk_y + _btn_tk_h/2, "RECRUTAR TANQUE", 0.8, 0.8, 0);
 
 // === SEÇÃO DE STATUS ===
 var _status_y = _my + _mh - 120;
@@ -211,11 +263,13 @@ if (instance_exists(id_do_quartel)) {
     draw_text_transformed(_mx + _mw/2, _status_y, "Erro: Quartel não encontrado", 0.8, 0.8, 0);
 }
 
-// === BOTÃO FECHAR ===
-var _close_w = 80;
-var _close_h = 35;
-var _close_x = _mx + _mw - _close_w - 20;
-var _close_y = _my + _mh - 60;
+// === BOTÃO FECHAR === (aumentar 15%)
+var _close_w0 = 80;
+var _close_h0 = 35;
+var _close_w = _close_w0 * 1.15;
+var _close_h = _close_h0 * 1.15;
+var _close_x = _mx + _mw - _close_w0 - 20 - ((_close_w - _close_w0) / 2);
+var _close_y = _my + _mh - 60 - ((_close_h - _close_h0) / 2);
 
 draw_set_color(make_color_rgb(150, 50, 50));
 draw_roundrect_ext(_close_x, _close_y, _close_x + _close_w, _close_y + _close_h, 4, 4, false);
